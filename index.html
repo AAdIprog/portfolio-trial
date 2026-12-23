@@ -984,6 +984,35 @@ body[data-input="pointer"] h2[tabindex="-1"]:focus{outline:none}
   .scroll-cue{display:none}
 }
 
+/* ============================================================
+   ROUND 5 — sections bound to the nose.
+   The jet parks in a reserved sky lane above each caption,
+   alternating right and left stands, nose already facing
+   its next departure. Every crossing is one continuous
+   station-to-station pass: no exit, no re-entry, no wrap,
+   nothing to pop. The section transform/opacity/mask and
+   the sky wipe are written per frame from the nose x.
+   ============================================================ */
+/* reserved jet lane: captions start below the parked jet,
+   bottom padding gives the space back so the page does
+   not grow. The hero keeps its own spacing. */
+.view{padding-top:calc(var(--nav-h) + 96px);padding-bottom:50px}
+#view-home{padding-top:calc(var(--nav-h) + 26px);padding-bottom:calc(var(--foot-h) + var(--safe) + 70px)}
+/* the departed section settles back after the pass */
+.view.binding-restore{transition:opacity .35s ease,transform .35s ease}
+@media (max-width:860px){
+  .view{padding-top:calc(var(--nav-h) + 42px);padding-bottom:calc(64px + var(--safe) + 8px)}
+  #view-home{padding-top:calc(var(--nav-h) + 10px);padding-bottom:calc(64px + var(--safe) + 30px)}
+  /* no-WebGL fallback jet: small, in the lane, clear of the name */
+  .jet-fallback{top:64px;right:12px;width:min(150px,38vw)}
+}
+@media (max-width:380px){
+  #view-home{padding-top:calc(var(--nav-h) + 8px);padding-bottom:calc(64px + var(--safe) + 18px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .view.binding-restore{transition:none}
+}
+
 </style>
 <noscript><style>
   body{overflow:auto}#viewWrap{position:static}.view{position:static;display:block;overflow:visible}
@@ -1672,7 +1701,7 @@ window.__introPlaying = true;
       if(r.width>0) return {x:r.left+r.width/2, y:r.top+r.height/2, width:r.width, angle:-168};
     }
     var m = W<=860;
-    return {x:(m?.79:.68)*W, y:(m?.26:.46)*H, width:(m?.42:.32)*W, angle:-168};
+    return {x:(m?.84:.68)*W, y:(m?72:.46*H), width:(m?.16:.32)*W, angle:-168};
   }
 
   var lastPhase = "", revealed = false, finished = false, lastT = 0;
@@ -1734,7 +1763,7 @@ window.__introPlaying = true;
       angle = lerp(angle, finalAngle, angleT);
       scaleY = 1 + .16*Math.sin(Math.PI*a);            /* banked wings */
       glowO = Math.sin(Math.PI*clamp01(a*1.15))*.55;   /* sun backlight */
-      var targetScale = Math.min(3.6, Math.max(.8, tgt.width/Math.max(jet.offsetWidth,1)));
+      var targetScale = Math.min(3.6, Math.max(.35, tgt.width/Math.max(jet.offsetWidth,1)));
       var peakScale = targetScale*1.18;
       jetScale = a<.55 ? lerp(jetScale, peakScale, easeOutCubic(a/.55))
                        : lerp(peakScale, targetScale, smoother((a-.55)/.45));
@@ -1902,36 +1931,25 @@ if(!reduced && !isMobile){
 }
 
 /* ================= the scroll flight =================
-   ONE timeline drives everything. The page is a sequence of
-   dwell zones and fixed transition windows:
-
-   - DWELL: while a section is being read the jet is parked
-     at its station (right edge on desktop, top corner on
-     mobile, landed on the runway at contact), drifting
-     gently, never crossing the text.
-   - TRANSITION: a fixed-length window of scroll ending
-     exactly at the next section's top edge. Inside it the
-     jet turns around in the upper sky, crosses the WHOLE
-     screen left-to-right with afterburner, and settles into
-     the next station just as that section's heading reaches
-     the top. The final window is the landing: the crossing
-     descends and touches down at contact.
-
-   Jet pose, afterburner streak, sky wipe, nav state and the
-   "Now flying" caption are ALL pure functions of the same
-   scroll position (plus the rendered jet's actual screen
-   position for streak/wipe, updated in the jet's own frame),
-   so they cannot disagree — slow scroll, fast scroll,
-   stopping mid-crossing, or scrolling back up all read as
-   one coherent flight. Nav clicks animate scroll to the
-   exact arrival point, so the same crossing carries you. */
+   Scroll chooses the destination; time flies the pass.
+   Crossing a section boundary launches one 600ms
+   station-to-station flight, nose-first, alternating
+   stands in the sky lane above the captions. The
+   outgoing section lifts away behind the nose, the
+   incoming lands as the jet parks, and the sky wipe
+   edge tracks the nose — all computed from the nose x
+   each frame, so jet, sections, sky, streak and nav
+   state cannot disagree. Scrolling back up launches
+   its own climbing return pass; a mid-pass reversal
+   queues that pass instead of rewinding this one.
+   Nav clicks animate scroll on the same 600ms clock. */
 var SECTIONS = [
-  {id:"home",       label:"Home — Runway",             park:{nx:.46, ny:.10, ry:-.58, bank:.10, scale:.95}},
-  {id:"projects",   label:"Projects — Mission Logs",   park:{nx:.60, ny:.74, ry:-.62, bank:.14, scale:.42}},
-  {id:"opensource", label:"Open Source — Squadron Ops",park:{nx:.60, ny:.74, ry:-.62, bank:.14, scale:.42}},
-  {id:"stack",      label:"Stack — Switch Panel",      park:{nx:.60, ny:.74, ry:-.62, bank:.14, scale:.42}},
-  {id:"about",      label:"About — Pilot Dossier",     park:{nx:.60, ny:.74, ry:-.62, bank:.14, scale:.42}},
-  {id:"contact",    label:"Contact — Radio Tower",     park:{nx:.60, ny:.74, ry:-.62, bank:.10, scale:.46, land:1}}
+  {id:"home",       label:"Home — Runway"},
+  {id:"projects",   label:"Projects — Mission Logs"},
+  {id:"opensource", label:"Open Source — Squadron Ops"},
+  {id:"stack",      label:"Stack — Switch Panel"},
+  {id:"about",      label:"About — Pilot Dossier"},
+  {id:"contact",    label:"Contact — Radio Tower"}
 ];
 var SKIES = [
   "linear-gradient(180deg,rgba(13,26,54,0),rgba(255,140,60,0))",
@@ -1973,166 +1991,222 @@ function measure(){
   return SECTIONS.map(function(s){
     var el = document.getElementById("view-"+s.id);
     var r = el.getBoundingClientRect();
-    return {top:r.top + y, height:el.offsetHeight};
+    return {top:r.top + y - (appliedTy[s.id]||0), height:el.offsetHeight};
   });
 }
-function parkPose(i){
-  var p = SECTIONS[i].park;
-  if(window.innerWidth > 860)
-    return {nx:p.nx, ny:p.ny, ry:p.ry, bank:p.bank, scale:p.scale,
-            flame:0, streak:0, cross:0, land:p.land||0, roll:0, vx:0};
-  /* phone: small in the top corner beside the caption.
-     Contact gets its own resting offset — smaller, higher
-     and further right — so it never lands across the
-     CONTACT headline at 320 */
-  if(SECTIONS[i].id==="home")
-    return {nx:.52, ny:.84, ry:-.58, bank:.10, scale:.26, flame:0, streak:0, cross:0, land:0, roll:0, vx:0};
-  if(SECTIONS[i].id==="contact")
-    return {nx:.66, ny:.83, ry:-.62, bank:.10, scale:.17, flame:0, streak:0, cross:0, land:1, roll:0, vx:0};
-  return {nx:.56, ny:.84, ry:-.62, bank:.12, scale:.22,
-          flame:0, streak:0, cross:0, land:0, roll:0, vx:0};
+
+/* STATIONS. The jet parks in the reserved sky lane above
+   each caption, alternating stands: A on the right, B on
+   the left. It always parks nose-first toward its next
+   departure (A faces left, B faces right), so every
+   crossing is one continuous station-to-station pass in
+   the direction the nose already points. Nothing exits
+   the frame, nothing re-enters, there is no wrap to hide.
+   On the phone both stands sit in the lane under the
+   header, clear of the caption and — at home — clear of
+   the AADI SHAH headline below them. */
+var parkSide = "A";
+function nyForPx(y){
+  /* pose ny -> screen px, compensating the camera's y offset */
+  var W = window.innerWidth, H = Math.max(window.innerHeight,1);
+  var halfH = Math.tan(42*Math.PI/360)*(W/H < .8 ? 12.5 : 9.5);
+  return 1 - 2*y/H + .4/halfH;
+}
+function parkPose(i, side){
+  side = side || parkSide;
+  var id = SECTIONS[i].id, land = id==="contact" ? 1 : 0;
+  if(window.innerWidth > 860){
+    if(id==="home" && side==="A")
+      return {nx:.46, ny:.10, ry:-.58, bank:.10, scale:.95, flame:0, streak:0,
+              cross:0, land:0, roll:0, heading:Math.PI, passDir:-1, parked:1};
+    if(id==="home")
+      return {nx:-.60, ny:nyForPx(100), ry:.62, bank:-.10, scale:.38, flame:0, streak:0,
+              cross:0, land:0, roll:0, heading:0, passDir:1, parked:1};
+    return side==="A"
+      ? {nx:.60, ny:nyForPx(118), ry:-.62, bank:.10, scale:land?.44:.42, flame:0, streak:0,
+         cross:0, land:land, roll:0, heading:Math.PI, passDir:-1, parked:1}
+      : {nx:-.60, ny:nyForPx(118), ry:.62, bank:-.10, scale:land?.44:.42, flame:0, streak:0,
+         cross:0, land:land, roll:0, heading:0, passDir:1, parked:1};
+  }
+  return side==="A"
+    ? {nx:.68, ny:nyForPx(72), ry:-.62, bank:.10, scale:land?.15:.16, flame:0, streak:0,
+       cross:0, land:land, roll:0, heading:Math.PI, passDir:-1, parked:1}
+    : {nx:-.68, ny:nyForPx(72), ry:.62, bank:-.10, scale:land?.15:.16, flame:0, streak:0,
+       cross:0, land:land, roll:0, heading:0, passDir:1, parked:1};
 }
 
-/* ONE-WAY FLIGHT PATH. x only ever increases: depart the
-   station toward the right edge, leave the frame, re-enter
-   from the left already flying right, cross, and park.
-   Scrolling up flies the same forward path on a higher,
-   climbing arc with no roll — its own motion, never a
-   rewind of the downward crossing. Progress is time, not
-   scroll position, so stopping or reversing mid-crossing
-   cannot replay it backwards. */
-var flightSeq = 0;
+/* ONE PASS, 600ms OF TIME. u is clock progress, never a
+   scroll ratio. The jet launches from its stand, crosses
+   in the sky lane (dipping on the way down the page,
+   climbing on the way back up — the return is its own
+   gesture, flown forward, never a rewind), then settles
+   onto the opposite stand, turning as it parks to face
+   the next departure. Nose x is monotonic in the travel
+   direction for the whole pass. */
 function flightPose(f, u){
   var m = window.innerWidth <= 860;
-  var from = parkPose(f.from), to = parkPose(f.to);
+  var from = parkPose(f.from, f.fromSide), to = parkPose(f.to, f.toSide);
   var down = f.dir > 0;
   var landing = down && SECTIONS[f.to].id === "contact";
-  var crossY = down ? (m ? .28 : .34) : (m ? .48 : .52);
-  var crossScale = m ? .52 : .92;
+  var e = .18*u + .82*easeInOut(u);          /* launch, cruise, settle */
+  var crossNy = nyForPx(m ? (down?148:104) : (down?250:150));
+  var baseNy = lerp(from.ny, to.ny, e);
+  var bump = Math.pow(Math.sin(Math.PI*clamp01(u)), 1.2);
+  var crossScale = m ? .40 : .78;
+  var scale = u < .25 ? lerp(from.scale, crossScale, smooth(u/.25))
+            : u > .72 ? lerp(crossScale, to.scale, smooth((u-.72)/.28))
+            : crossScale;
+  var travelRy = f.passDir*1.32;
+  var ry = u < .8 ? lerp(from.ry, travelRy, smooth(u/.18))
+                  : lerp(travelRy, to.ry, smooth((u-.8)/.2));
   var flameMax = down ? 1 : .55;
-  var pose;
-  if(u < .26){
-    /* departure: accelerate right, off the frame */
-    var t = u/.26, e = t*t*(0.4+0.6*t);
-    pose = {nx:lerp(from.nx, 1.5, e), ny:lerp(from.ny, crossY, smooth(t)),
-      ry:lerp(from.ry, 1.35, smooth(t)), bank:-.25*Math.sin(t*Math.PI),
-      scale:lerp(from.scale, crossScale, smooth(t)),
-      flame:flameMax*(.25+.75*t), streak:flameMax*t, cross:1,
-      land:(from.land||0)*(1-t), roll:0, vx:1};
-  }else if(u < .82){
-    /* the crossing: re-enter left, fly right across the sky */
-    var t2 = (u-.26)/.56, c = flow(t2);
-    pose = {nx:lerp(-1.5, to.nx-.04, c),
-      ny:crossY + Math.sin(c*Math.PI)*(down ? .05 : .10),
-      ry:1.35, bank:Math.sin(c*Math.PI)*.22, scale:crossScale,
-      flame:landing ? lerp(1,.35,c) : flameMax,
-      streak:landing ? lerp(1,.4,c) : flameMax, cross:1, land:0,
-      roll:(down && !landing) ? smooth((t2-.22)/.56)*Math.PI*2 : 0, vx:1,
-      teleport:f.id};
-  }else{
-    /* arrival: settle onto the station, still moving forward */
-    var t3 = (u-.82)/.18, e3 = 1-Math.pow(1-t3,3);
-    pose = {nx:lerp(to.nx-.04, to.nx, e3), ny:lerp(crossY, to.ny, e3),
-      ry:lerp(1.35, to.ry, e3), bank:lerp(0, to.bank, e3),
-      scale:lerp(crossScale, to.scale, e3),
-      flame:lerp(landing?.35:flameMax, 0, e3),
-      streak:lerp(landing?.4:flameMax, 0, e3), cross:1,
-      land:(to.land||0)*e3, roll:(down && !landing) ? Math.PI*2 : 0,
-      vx:.3, teleport:f.id};
-  }
-  return pose;
+  var flame = flameMax * smooth(u/.12)
+            * (u > .78 ? lerp(1, landing?.12:0, smooth((u-.78)/.22)) : 1);
+  return {
+    nx:lerp(from.nx, to.nx, e),
+    ny:baseNy + (crossNy-baseNy)*bump*.85,
+    ry:ry,
+    bank:lerp(from.bank, to.bank, e) + f.passDir*(down?.18:-.18)*Math.sin(Math.PI*u),
+    scale:scale, flame:flame, streak:flame, cross:1,
+    land:lerp(from.land||0, to.land||0, smooth((u-.7)/.3)),
+    roll:(down && !landing) ? f.passDir*Math.PI*2*smooth((u-.18)/.64) : 0,
+    passDir:f.passDir, vx:f.passDir
+  };
 }
-/* nose position in viewport px, from the pose itself */
-function noseX(pose){
+/* nose / tail in viewport px, from the pose itself */
+function noseGeom(pose){
   var W = window.innerWidth;
   var cx = (pose.nx*.5+.5)*W;
   var half = W*(W<=860 ? .49 : .185)*(pose.scale||1);
-  return {cx:cx, nose:cx+half, tail:cx-half, half:half};
+  var d = pose.passDir || -1;
+  return {cx:cx, half:half, nose:cx + d*half, tail:cx - d*half};
 }
 
+/* sky wipe: the mask edge IS the nose, clamped to the
+   viewport. Behind the nose the new sky is revealed;
+   ahead of it the mask fades to full as the jet parks,
+   so clearing it never pops. Every stop is 0–100%. */
 var skyCache = {};
-function setSky(el, key, bg, opacity, clipR){
+function setSky(el, key, bg, opacity, mask){
   if(skyCache[key+"bg"] !== bg){ skyCache[key+"bg"] = bg; el.style.background = bg; }
   var o = Math.round(opacity*200)/200;
   if(skyCache[key+"op"] !== o){ skyCache[key+"op"] = o; el.style.opacity = o; }
-  if(clipR !== undefined){
-    var r = Math.round(clipR*200)/2;   /* % of width the nose has revealed */
-    if(skyCache[key+"clip"] !== r){ skyCache[key+"clip"] = r;
-      var mask = "linear-gradient(90deg,#000 "+Math.max(0,r-16)+"%,transparent "+Math.min(100,r+3)+"%)";
-      el.style.webkitMaskImage = mask;
-      el.style.maskImage = mask;
-    }
+  if(mask !== undefined && skyCache[key+"mask"] !== mask){
+    skyCache[key+"mask"] = mask;
+    el.style.webkitMaskImage = mask;
+    el.style.maskImage = mask;
   }
 }
+function clampPct(v){ return Math.max(0, Math.min(100, v)); }
+function wipeMask(edgePct, passDir, alphaAhead, alphaBehind){
+  var e = clampPct(edgePct), lo = clampPct(e-7), hi = clampPct(e+7);
+  var ahead = "rgba(0,0,0,"+alphaAhead.toFixed(3)+")";
+  var behind = alphaBehind >= 1 ? "#000" : "rgba(0,0,0,"+alphaBehind.toFixed(3)+")";
+  return passDir > 0
+    ? "linear-gradient(90deg,"+behind+" 0%,"+behind+" "+lo.toFixed(2)+"%,"
+      +ahead+" "+hi.toFixed(2)+"%,"+ahead+" 100%)"
+    : "linear-gradient(90deg,"+ahead+" 0%,"+ahead+" "+lo.toFixed(2)+"%,"
+      +behind+" "+hi.toFixed(2)+"%,"+behind+" 100%)";
+}
+function alphaAheadAt(r){ return lerp(.10, 1, smooth((r-.72)/.28)); }
 function applyParkedSky(i){
-  setSky(skyBase, "base", SKIES[i], 1);
-  setSky(skyWipe, "wipe", SKIES[i], 0, 0);
+  setSky(skyBase, "base", SKIES[i], 1, "none");
+  setSky(skyWipe, "wipe", SKIES[i], 0, "none");
   streak.style.opacity = 0;
 }
 /* sky wipe + afterburner streak, both locked to the nose */
-function applyFlightFx(f, pose, u){
+function applyFlightFx(f, pose, r){
   var W = window.innerWidth, H = window.innerHeight;
-  var n = noseX(pose);
+  var n = noseGeom(pose);
   var jy = (-pose.ny*.5+.5)*H;
-  var r = u < .26 ? 0 : clamp01(n.nose/W);
-  setSky(skyBase, "base", SKIES[f.from], 1-r);
-  setSky(skyWipe, "wipe", SKIES[f.to], r > 0 ? 1 : 0, r*100);
+  setSky(skyBase, "base", SKIES[f.from], 1-r, "none");
+  setSky(skyWipe, "wipe", SKIES[f.to], 1,
+         wipeMask(n.nose/W*100, f.passDir, alphaAheadAt(r), 1));
   var s = pose.streak || 0;
   if(s > .02 && !reduced){
     var len = Math.min(W*.62, 120 + s*W*.5);
     streak.style.width = len+"px";
-    streak.style.background = "linear-gradient(90deg,transparent,rgba(255,122,46,.25) 35%,rgba(255,179,92,.85) 78%,rgba(255,246,230,.98))";
-    streak.style.transform = "translate("+(n.tail-len)+"px,"+jy+"px) translateY(-50%)";
+    streak.style.background = f.passDir > 0
+      ? "linear-gradient(90deg,transparent,rgba(255,122,46,.25) 35%,rgba(255,179,92,.85) 78%,rgba(255,246,230,.98))"
+      : "linear-gradient(270deg,transparent,rgba(255,122,46,.25) 35%,rgba(255,179,92,.85) 78%,rgba(255,246,230,.98))";
+    var x = f.passDir > 0 ? n.tail-len : n.tail;
+    streak.style.transform = "translate("+x+"px,"+jy+"px) translateY(-50%)";
     streak.style.opacity = Math.min(1, s*1.1);
   }else streak.style.opacity = 0;
-  return r;
 }
 
-/* THE BINDING: the outgoing section lifts away behind the
-   nose (the part the nose has passed fades and rises), the
-   incoming section is revealed behind the nose and lands —
-   settling to rest exactly as the jet parks. On the way up
-   the outgoing sinks and the incoming descends into place. */
-function colOf(i){ return document.querySelector("#view-"+ORDER[i]+" .col"); }
-function clearBinding(f){
-  [f.from, f.to].forEach(function(i){
-    var col = colOf(i);
-    if(col){ col.style.transform = ""; col.style.opacity = "";
-      col.style.webkitMaskImage = ""; col.style.maskImage = ""; }
-    appliedTy[ORDER[i]] = 0;
-  });
+/* THE BINDING, on the section elements themselves.
+   r is computed from the nose x each frame (start nose to
+   park nose), so transform, opacity and mask share the
+   jet's exact progress — not scroll, not a separate clock.
+   Outgoing lifts away behind the nose; incoming starts
+   40px out at opacity 0 and lands at offset 0, opacity 1
+   as the jet parks. On the way up the outgoing sinks and
+   the incoming descends into place. */
+function sectionOf(i){ return document.getElementById("view-"+ORDER[i]); }
+var restoreTimers = {};
+function clearRestore(i){
+  var el = sectionOf(i);
+  if(restoreTimers[i]){ clearTimeout(restoreTimers[i]); restoreTimers[i] = null; }
+  if(el) el.classList.remove("binding-restore");
 }
-function applyBinding(f, pose, u, r){
+function clearSectionBinding(i){
+  var el = sectionOf(i);
+  clearRestore(i);
+  if(el){ el.style.transform = ""; el.style.opacity = "";
+    el.style.webkitMaskImage = ""; el.style.maskImage = ""; el.style.willChange = ""; }
+  appliedTy[ORDER[i]] = 0;
+}
+function applyBinding(f, pose, r){
   var down = f.dir > 0;
-  var outCol = colOf(f.from), inCol = colOf(f.to);
-  var n = noseX(pose);
-  if(outCol){
-    var ty = (down ? -20 : 20) * (u < .26 ? u/.26*.25 : .25+.75*r);
+  var outEl = sectionOf(f.from), inEl = sectionOf(f.to);
+  var edgePct = noseGeom(pose).nose/window.innerWidth*100;
+  var alphaAhead = alphaAheadAt(r);
+  var alphaBehind = lerp(.22, 1, smooth((r-.72)/.28));
+  if(outEl){
+    var ty = (down ? -28 : 28)*r;
     appliedTy[ORDER[f.from]] = ty;
-    outCol.style.transform = "translateY("+ty+"px)";
-    if(u >= .26){
-      var rel = n.nose - outCol.getBoundingClientRect().left;
-      var mask = "linear-gradient(90deg,rgba(0,0,0,.10) 0px,rgba(0,0,0,.10) "
-        + Math.max(0,rel-110) + "px,#000 " + (rel+30) + "px,#000 100%)";
-      outCol.style.webkitMaskImage = mask;
-      outCol.style.maskImage = mask;
-    }
+    outEl.style.willChange = "transform,opacity";
+    outEl.style.transform = "translateY("+ty.toFixed(2)+"px)";
+    outEl.style.opacity = (1-.82*r).toFixed(3);
+    var outMask = wipeMask(edgePct, f.passDir, 1, alphaBehind);
+    outEl.style.webkitMaskImage = outMask;
+    outEl.style.maskImage = outMask;
   }
-  if(inCol){
-    var ty2 = (down ? 24 : -24) * (u < .26 ? u/.26 : 1-r);
+  if(inEl){
+    var ty2 = (down ? 40 : -40)*(1-r);
     appliedTy[ORDER[f.to]] = ty2;
-    inCol.style.transform = "translateY("+ty2+"px)";
-    if(u >= .26){
-      var rel2 = n.nose - inCol.getBoundingClientRect().left;
-      var mask2 = "linear-gradient(90deg,#000 0px,#000 "
-        + Math.max(0,rel2-30) + "px,rgba(0,0,0,.16) " + (rel2+110) + "px,rgba(0,0,0,.16) 100%)";
-      inCol.style.webkitMaskImage = mask2;
-      inCol.style.maskImage = mask2;
-    }
+    inEl.style.willChange = "transform,opacity";
+    inEl.style.transform = "translateY("+ty2.toFixed(2)+"px)";
+    inEl.style.opacity = r.toFixed(3);
+    var inMask = wipeMask(edgePct, f.passDir, alphaAhead, 1);
+    inEl.style.webkitMaskImage = inMask;
+    inEl.style.maskImage = inMask;
   }
 }
+function finishBinding(f){
+  /* incoming has landed: identity, no mask */
+  clearSectionBinding(f.to);
+  /* outgoing departed; settle it back so reading back up
+     a little never finds a blank section. Its mask is
+     already uniform at r=1, so clearing it cannot pop. */
+  var outEl = sectionOf(f.from);
+  if(!outEl) return;
+  outEl.style.webkitMaskImage = "none";
+  outEl.style.maskImage = "none";
+  outEl.style.willChange = "";
+  outEl.classList.add("binding-restore");
+  outEl.style.transform = "translateY(0px)";
+  outEl.style.opacity = "1";
+  var from = f.from;
+  restoreTimers[from] = setTimeout(function(){
+    restoreTimers[from] = null;
+    clearSectionBinding(from);
+  }, 400);
+}
 
-var activeFlight = null;   /* {id,from,to,dir,t0,raf} */
+var flightSeq = 0;
+var activeFlight = null;   /* {id,from,to,dir,fromSide,toSide,passDir,t0,raf,rMax,startNose,endNose} */
 var pendingIndex = null;
 var navLock = null;        /* destination index during a nav flight */
 var firstUpdate = true;
@@ -2140,6 +2214,11 @@ var firstUpdate = true;
 function setCurrent(i, announce){
   currentIndex = i;
   current = ORDER[i];
+  document.body.dataset.activeSection = current;
+  SECTIONS.forEach(function(s, j){
+    var el = sectionOf(j);
+    if(el) el.classList.toggle("active", j === i);
+  });
   document.querySelectorAll(".wpt").forEach(function(b){
     if(b.getAttribute("data-go") === current) b.setAttribute("aria-current","page");
     else b.removeAttribute("aria-current");
@@ -2150,45 +2229,67 @@ function setJetPose(pose){
   if(window.Jet) window.Jet.setPose(pose);
   if(document.body.classList.contains("no-webgl")){
     var fb = document.querySelector(".jet-fallback");
-    if(fb) fb.style.transform = "translateX("+((pose.nx-.7)*38)+"vw) scale("+(pose.scale)+")";
+    if(fb) fb.style.transform = "translateX("+((pose.nx-.6)*30)+"vw) scale("+Math.max(.55,Math.min(1,pose.scale||1))+")";
   }
 }
 function parkAt(i){
-  setJetPose(parkPose(i));
+  setJetPose(parkPose(i, parkSide));
   applyParkedSky(i);
 }
 function startFlight(to){
-  if(to === currentIndex && !activeFlight) return;
   if(activeFlight){ pendingIndex = to; return; }
-  if(reduced){ setCurrent(to, true); parkAt(to); return; }
+  if(to === currentIndex) return;
+  var fromSide = parkSide, toSide = fromSide === "A" ? "B" : "A";
+  if(reduced){
+    parkSide = toSide;
+    clearSectionBinding(currentIndex);
+    clearSectionBinding(to);
+    setCurrent(to, true);
+    parkAt(to);
+    return;
+  }
+  var passDir = toSide === "B" ? -1 : 1;
   var f = {id:++flightSeq, from:currentIndex, to:to,
-           dir:to > currentIndex ? 1 : -1, t0:performance.now(), raf:null};
+           dir:to > currentIndex ? 1 : -1,
+           fromSide:fromSide, toSide:toSide, passDir:passDir,
+           t0:performance.now(), raf:null, rMax:0,
+           startNose:noseGeom(parkPose(currentIndex, fromSide)).nose,
+           endNose:noseGeom(parkPose(to, toSide)).nose};
   activeFlight = f;
-  setCurrent(to, true);
+  clearRestore(f.from); clearRestore(f.to);
+  setCurrent(to, true);   /* .active moves with the pass, at launch */
   (function frame(now){
     if(activeFlight !== f) return;
-    var u = clamp01((now - f.t0)/FLIGHT_MS);
+    var u = clamp01((now - f.t0)/FLIGHT_MS);   /* 600ms of time */
     var pose = flightPose(f, u);
     setJetPose(pose);
-    var r = applyFlightFx(f, pose, u);
-    applyBinding(f, pose, u, r);
+    /* binding progress from the nose x itself, monotonic */
+    var nose = noseGeom(pose).nose;
+    var rRaw = (nose - f.startNose)/(f.endNose - f.startNose);
+    var r = u >= 1 ? 1 : clamp01(Math.max(f.rMax, rRaw));
+    f.rMax = r;
+    applyFlightFx(f, pose, r);
+    applyBinding(f, pose, r);
     if(u < 1){ f.raf = requestAnimationFrame(frame); return; }
     activeFlight = null;
-    clearBinding(f);
+    parkSide = f.toSide;
+    finishBinding(f);
     parkAt(f.to);
     if(pendingIndex !== null && pendingIndex !== f.to){
       var next = pendingIndex; pendingIndex = null;
-      startFlight(next);
+      startFlight(next);   /* a reversal flies its own pass back */
     }else pendingIndex = null;
   })(f.t0);
 }
 /* which section the reader is in, with hysteresis so the
-   boundary never flickers a flight on and off */
+   boundary never flickers a flight on and off: down when
+   the next section's top reaches 62% of the viewport,
+   back up when the current top sinks past 78%. */
 function targetIndex(scrollY, m){
   if(navLock !== null) return navLock;
   var vh = window.innerHeight, idx = currentIndex;
-  while(idx < m.length-1 && scrollY > m[idx+1].top - vh*.58) idx++;
-  while(idx > 0 && scrollY < m[idx].top - vh*.82) idx--;
+  while(idx < m.length-1 && scrollY > m[idx+1].top - vh*.62) idx++;
+  while(idx > 0 && scrollY < m[idx].top - vh*.78) idx--;
   return idx;
 }
 
@@ -2200,13 +2301,16 @@ function updateFlight(){
   var target = targetIndex(window.scrollY, m);
   if(firstUpdate){
     firstUpdate = false;
-    if(target !== 0 && window.__introAtTop) startFlight(target);
-    else { setCurrent(target, false); parkAt(target); }
+    setCurrent(target, false);
+    parkAt(target);
+  }else if(activeFlight){
+    /* mid-pass scroll never rewinds the jet; it queues the
+       next pass, which flies forward on its own arc */
+    pendingIndex = target !== activeFlight.to ? target : null;
   }else if(target !== currentIndex){
     startFlight(target);
-  }else if(!activeFlight && navLock === null){
-    /* parked: keep the station correct across resizes */
-    parkAt(currentIndex);
+  }else if(navLock === null){
+    parkAt(currentIndex);   /* keep the stand correct across resizes */
   }
   /* the sun sets as the journey runs to the landing */
   var H = window.innerHeight;
@@ -2597,8 +2701,8 @@ try{
   /* scroll-driven pose, set by the flight controller:
      nx/ny in screen space (-1..1), ry heading, bank, scale,
      flame = afterburner intensity during crossings */
-  var pose = window.innerWidth<=860 ? {nx:.52,ny:.84,ry:-.58,bank:.10,scale:.26,flame:0,streak:0,cross:0,land:0,roll:0}
-                                   : {nx:.46,ny:.10,ry:-.58,bank:.10,scale:.95,flame:0,streak:0,cross:0,land:0};
+  var pose = window.innerWidth<=860 ? {nx:.68,ny:1-144/Math.max(window.innerHeight,1),ry:-.62,bank:.10,scale:.16,flame:0,streak:0,cross:0,land:0,roll:0,heading:Math.PI,passDir:-1}
+                                   : {nx:.46,ny:.10,ry:-.58,bank:.10,scale:.95,flame:0,streak:0,cross:0,land:0,roll:0,heading:Math.PI,passDir:-1};
   var currentScale = 1;
   var heading = Math.PI, desiredHeading = null, loopPayoff = false;
   var pos = new THREE.Vector3(2.35,.3,0);
@@ -2784,23 +2888,17 @@ try{
   if(reduced){ renderFrame(0); }
   else { renderFrame(performance.now()); wake(700); }
 
-  var lastTeleport = 0;
   window.Jet = {
     setPose:function(p){
       pose=p;
-      /* wrap-around: the jet left the right edge and re-enters
-         from the left — snap while fully off frame so it never
-         traverses the screen backwards */
-      if(p.teleport && p.teleport !== lastTeleport){
-        lastTeleport = p.teleport;
-        var halfH2 = Math.tan(camera.fov*Math.PI/360)*camera.position.z;
-        var halfW2 = halfH2*camera.aspect;
-        pos.x = p.nx*halfW2; pos.y = p.ny*halfH2; heading = 0;
-      }
+      /* parked, the jet faces its next departure; in flight
+         the renderer turns the heading toward travel.
+         Position always flies there, it is never snapped. */
+      if(p.parked && p.heading != null) heading = p.heading;
       if(reduced) renderFrame(0); else wake(1300);
     },
     barrelRoll:function(){ if(!reduced && rollStart<0){ rollStart=performance.now(); loopPayoff=false; wake(1750); } },
-    releaseIntro:function(){ introLock = false; heading = 0; wake(900); },
+    releaseIntro:function(){ introLock = false; heading = pose.heading != null ? pose.heading : Math.PI; wake(900); },
     getScreenState:screenState,
     hitTest:function(cx,cy){
       var v = jet.position.clone().project(camera);
