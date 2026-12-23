@@ -796,54 +796,32 @@ body.intro-active .footbar{transform:translateY(12px)}
 
 
 /* ============================================================
-   ROUND 3 — the route is the page. One continuous line in a
-   reserved left gutter: numbered waypoint rings, amber
-   progress, a live position dot. No overlay pill anywhere;
-   the loop control lives in the gutter, clear of all type.
-   Container centred at every width; jet parks in a sky lane
-   above the rail; panels near-opaque so nothing reads
-   through them. A chart line, not instrument chrome.
+   ROUND 3 layout, ROUND 6 gutter removal — Aadi asked for
+   the left section numbering gone entirely, so there is no
+   route gutter, no numbered rings, no waypoint/bearing
+   labels. Sections take the full width back, symmetric at
+   every size; the loop control lives in the header. Jet
+   parks in a sky lane above the rail; panels near-opaque
+   so nothing reads through them.
    ============================================================ */
-:root{--panel:rgba(12,22,46,.94);--route-x:44px}
-.view{padding-left:104px;padding-right:clamp(28px,4vw,64px)}
+:root{--panel:rgba(12,22,46,.94)}
+.view{padding-left:clamp(28px,4vw,64px);padding-right:clamp(28px,4vw,64px)}
 .view .col,.view .col.wide{max-width:1320px;margin-inline:auto}
-.topnav{padding-left:max(104px,calc(35vw - 400px));padding-right:max(64px,calc(35vw - 440px))}
-.site-footer{padding-left:max(104px,calc(35vw - 400px));padding-right:max(64px,calc(35vw - 440px))}
+.topnav,.site-footer{padding-left:max(clamp(28px,4vw,64px),calc(50vw - 660px));
+  padding-right:max(clamp(28px,4vw,64px),calc(50vw - 660px))}
 .footbar{display:none!important}
 .rail{top:calc(var(--nav-h) + 108px)}
 .dossier,.pr-log,.switch-board,.rail-card,.panel,.facts{background-color:rgba(12,22,46,.94)}
 .switch-board{background:linear-gradient(180deg,rgba(22,34,64,.96),rgba(12,22,46,.96))}
-/* the route line */
-.route{position:fixed;left:var(--route-x);top:calc(var(--nav-h) + 18px);
-  bottom:calc(var(--safe) + 86px);width:0;z-index:18;pointer-events:none}
-.route-line{position:absolute;inset:0;width:2px;margin-left:-1px;border-radius:2px;
-  background:repeating-linear-gradient(180deg,rgba(255,233,201,.38) 0 7px,transparent 7px 14px)}
-.route-progress{position:absolute;inset:0;border-radius:2px;transform-origin:top;transform:scaleY(0);
-  background:linear-gradient(180deg,#ffd98f,#ff9440);
-  box-shadow:0 0 12px 1px rgba(255,160,80,.65)}
-.route-dot{position:absolute;left:50%;top:0;width:13px;height:13px;border-radius:50%;
-  transform:translate(-50%,-50%);background:#fff3d6;
-  box-shadow:0 0 0 4px rgba(255,160,80,.35),0 0 18px 4px rgba(255,150,70,.8)}
-.route-node{position:absolute;left:50%;top:0;transform:translate(-50%,-50%);
-  width:30px;height:30px;min-height:30px;border-radius:50%;pointer-events:auto;
-  display:grid;place-items:center;padding:0;
-  font-family:var(--font-caption);font-size:11px;font-weight:600;color:var(--cream-dim);
-  background:rgba(12,22,46,.92);border:1.5px solid rgba(255,214,170,.55);
-  transition:border-color .2s,color .2s,background .2s,box-shadow .2s}
-.route-node:hover,.route-node:focus-visible{color:var(--cream);border-color:var(--amber)}
-.route-node.current{color:var(--ink-on-amber);background:linear-gradient(180deg,#ffc06a,#ff9440);
-  border-color:transparent;box-shadow:0 0 0 5px rgba(255,160,80,.28),0 8px 22px rgba(255,140,60,.45)}
-.route-loop{position:fixed;left:calc(var(--route-x) - 19px);bottom:calc(var(--safe) + 26px);
-  width:38px;height:38px;min-height:38px;border-radius:50%;pointer-events:auto;
+/* loop-the-sun control, in the header beside the nav */
+.loop-btn{flex:none;width:38px;height:38px;min-height:38px;border-radius:50%;
   display:grid;place-items:center;color:var(--amber);
-  background:rgba(12,22,46,.92);border:1.5px solid rgba(255,196,130,.55);
-  transition:border-color .2s,color .2s,transform .2s}
-.route-loop:hover{border-color:var(--amber);color:#ffd98f;transform:rotate(-40deg)}
-/* sun-loop payoff: the sun flares, the route answers */
+  background:rgba(255,179,92,.08);border:1.5px solid rgba(255,196,130,.55);
+  transition:border-color .2s,color .2s,background .2s,transform .2s}
+.loop-btn:hover{border-color:var(--amber);color:#ffd98f;background:rgba(255,179,92,.16);transform:rotate(-40deg)}
+/* sun-loop payoff: the sun flares */
 .sun{transition:filter .45s ease}
 body.sun-looped .sun{filter:brightness(1.4) saturate(1.25)}
-body.sun-looped .route-progress{box-shadow:0 0 22px 4px rgba(255,170,80,.95)}
-body.sun-looped .route-dot{box-shadow:0 0 0 7px rgba(255,170,80,.45),0 0 30px 9px rgba(255,160,80,.95)}
 /* About contrast: solid dusk panel behind every paragraph */
 .about-body{background:rgba(11,20,44,.88);border:1px solid var(--panel-edge);
   border-radius:26px;padding:clamp(26px,3vw,40px);backdrop-filter:blur(12px);
@@ -852,17 +830,11 @@ body.sun-looped .route-dot{box-shadow:0 0 0 7px rgba(255,170,80,.45),0 0 30px 9p
 .about-pull{background:rgba(255,150,60,.13);border:1px solid rgba(255,196,130,.4);
   border-radius:18px;padding:20px 22px}
 @media (max-width:860px){
-  :root{--route-x:19px}
-  .view{padding:calc(var(--nav-h) + 24px) 20px calc(64px + var(--safe) + 44px) 47px}
+  .view{padding:calc(var(--nav-h) + 24px) 20px calc(64px + var(--safe) + 44px)}
   #view-home{padding-top:calc(var(--nav-h) + 12px);padding-bottom:calc(64px + var(--safe) + 30px)}
-  .site-footer{padding:44px 20px calc(64px + var(--safe) + 56px) 47px}
-  .route{top:calc(var(--nav-h) + 14px);bottom:calc(64px + var(--safe) + 58px)}
-  .route-node{width:23px;height:23px;min-height:23px;font-size:9.5px}
-  .route-dot{width:10px;height:10px}
-  .route-loop{left:4px;bottom:calc(64px + var(--safe) + 10px);
-    width:34px;height:34px;min-height:34px}
+  .site-footer{padding:44px 20px calc(64px + var(--safe) + 56px)}
+  .loop-btn{margin-left:auto;width:36px;height:36px;min-height:36px}
   .caption{padding-right:96px}
-  .caption .brg{display:none}
   /* bottom nav: both words, on two lines, never clipped */
   .waypoints{grid-template-columns:repeat(6,minmax(0,1fr))}
   .wpt{padding:7px 1px 9px;min-height:58px;overflow:visible}
@@ -895,18 +867,16 @@ body.sun-looped .route-dot{box-shadow:0 0 0 7px rgba(255,170,80,.45),0 0 30px 9p
 }
 @media (max-width:360px){
   .wpt .w-name{font-size:10px}
-  .view{padding-left:40px}
-  .site-footer{padding-left:40px}
 }
 @media (prefers-reduced-motion:reduce){
-  .route-node,.route-loop,.sun{transition:none}
-  .route-loop:hover{transform:none}
+  .loop-btn,.sun{transition:none}
+  .loop-btn:hover{transform:none}
 }
 
 
 /* ============================================================
    ROUND 4 — one-way flight, bound transitions, phone repairs.
-   The jet never rewinds: crossings are 600ms time-based
+   The jet never rewinds: crossings are time-based
    flights (exit right, re-enter left, park), scrolling up
    gets its own climbing return. Section lift/landing and
    the sky wipe are driven from the nose position in JS.
@@ -957,17 +927,10 @@ body[data-input="pointer"] h2[tabindex="-1"]:focus{outline:none}
   .how-list h4{font-size:15.5px;margin-bottom:2px}
   .how-list p{font-size:14px;line-height:1.5}
   .about-pull{font-size:17px;line-height:1.42;padding:16px 18px}
-  /* route gutter tucks to the edge, clear of the content margin */
-  :root{--route-x:14px}
-  .view{padding-left:38px}
-  .site-footer{padding-left:38px}
-  .route-loop{left:max(2px,calc(var(--route-x) - 17px))}
 }
 @media (max-width:380px){
-  :root{--route-x:12px}
-  .view{padding-left:34px;padding-right:16px}
-  .site-footer{padding-left:34px;padding-right:16px}
-  .route-node{width:21px;height:21px;min-height:21px}
+  .view{padding-left:16px;padding-right:16px}
+  .site-footer{padding-left:16px;padding-right:16px}
   /* hero fits above the bottom bar: name on one line, compact facts */
   #view-home{padding-top:calc(var(--nav-h) + 8px);padding-bottom:calc(64px + var(--safe) + 18px)}
   #view-home .caption{margin-bottom:8px}
@@ -999,7 +962,7 @@ body[data-input="pointer"] h2[tabindex="-1"]:focus{outline:none}
 .view{padding-top:calc(var(--nav-h) + 96px);padding-bottom:50px}
 #view-home{padding-top:calc(var(--nav-h) + 26px);padding-bottom:calc(var(--foot-h) + var(--safe) + 70px)}
 /* the departed section settles back after the pass */
-.view.binding-restore{transition:opacity .35s ease,transform .35s ease}
+.view.binding-restore{transition:opacity .5s ease,transform .5s ease}
 @media (max-width:860px){
   .view{padding-top:calc(var(--nav-h) + 42px);padding-bottom:calc(64px + var(--safe) + 8px)}
   #view-home{padding-top:calc(var(--nav-h) + 10px);padding-bottom:calc(64px + var(--safe) + 30px)}
@@ -1176,37 +1139,23 @@ body[data-input="pointer"] h2[tabindex="-1"]:focus{outline:none}
 </div>
 
 
-<!-- the route: one continuous line, waypoint rings, live position -->
-<div class="route" aria-label="Flight route">
-  <div class="route-line" aria-hidden="false">
-    <div class="route-progress" id="routeProgress"></div>
-    <div class="route-dot" id="routeDot" aria-hidden="true"></div>
-    <button class="route-node" data-go="home" data-route="home" aria-label="Waypoint 1, Home, bearing 090 degrees" title="WP1 · 090° · Home"><span>1</span></button>
-    <button class="route-node" data-go="projects" data-route="projects" aria-label="Waypoint 2, Projects, bearing 047 degrees" title="WP2 · 047° · Projects"><span>2</span></button>
-    <button class="route-node" data-go="opensource" data-route="opensource" aria-label="Waypoint 3, Open Source, bearing 032 degrees" title="WP3 · 032° · Open Source"><span>3</span></button>
-    <button class="route-node" data-go="stack" data-route="stack" aria-label="Waypoint 4, Stack, bearing 068 degrees" title="WP4 · 068° · Stack"><span>4</span></button>
-    <button class="route-node" data-go="about" data-route="about" aria-label="Waypoint 5, About, bearing 015 degrees" title="WP5 · 015° · About"><span>5</span></button>
-    <button class="route-node" data-go="contact" data-route="contact" aria-label="Waypoint 6, Contact, bearing 000 degrees" title="WP6 · 000° · Contact"><span>6</span></button>
-  </div>
-  <button class="route-loop" id="rollBtn" type="button" aria-label="Loop the sun" title="Loop the sun (R)">
-    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M21 3v4h-4"/></svg>
-  </button>
-</div>
-
 <header class="topnav">
   <div class="brand">
     <b>AADI SHAH</b>
     <span>CALLSIGN · EDDIE</span>
   </div>
   <nav class="waypoints" aria-label="Sections">
-    <button class="wpt" data-go="home" aria-current="page"><span class="w-name">Home</span><span class="w-stage">1 · Runway</span></button>
-    <button class="wpt" data-go="projects"><span class="w-name">Projects</span><span class="w-stage">2 · Mission Logs</span></button>
-    <button class="wpt" data-go="opensource"><span class="w-name"><span class="w-word">Open</span> <span class="w-word">Source</span></span><span class="w-stage">3 · Squadron Ops</span></button>
-    <button class="wpt" data-go="stack"><span class="w-name">Stack</span><span class="w-stage">4 · Switch Panel</span></button>
-    <button class="wpt" data-go="about"><span class="w-name">About</span><span class="w-stage">5 · Pilot Dossier</span></button>
-    <button class="wpt" data-go="contact"><span class="w-name">Contact</span><span class="w-stage">6 · Landing</span></button>
+    <button class="wpt" data-go="home" aria-current="page"><span class="w-name">Home</span><span class="w-stage">Runway</span></button>
+    <button class="wpt" data-go="projects"><span class="w-name">Projects</span><span class="w-stage">Mission Logs</span></button>
+    <button class="wpt" data-go="opensource"><span class="w-name"><span class="w-word">Open</span> <span class="w-word">Source</span></span><span class="w-stage">Squadron Ops</span></button>
+    <button class="wpt" data-go="stack"><span class="w-name">Stack</span><span class="w-stage">Switch Panel</span></button>
+    <button class="wpt" data-go="about"><span class="w-name">About</span><span class="w-stage">Pilot Dossier</span></button>
+    <button class="wpt" data-go="contact"><span class="w-name">Contact</span><span class="w-stage">Landing</span></button>
   </nav>
   <div class="nav-note" aria-hidden="true">PUNE · GOLDEN HOUR<br />KEYS 1–6 · R LOOPS THE SUN</div>
+  <button class="loop-btn" id="rollBtn" type="button" aria-label="Loop the sun" title="Loop the sun (R)">
+    <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.6-6.1"/><path d="M21 3v4h-4"/></svg>
+  </button>
 </header>
 
 <main id="main">
@@ -1215,7 +1164,7 @@ body[data-input="pointer"] h2[tabindex="-1"]:focus{outline:none}
   <!-- Home / Runway — takeoff -->
   <section class="view active" id="view-home" aria-labelledby="h-home">
     <div class="col">
-      <p class="caption"><span class="brg">WP1 · BRG 090° — </span>Home · Runway</p>
+      <p class="caption">Home · Runway</p>
       <h1 class="hero-name" id="h-home" tabindex="-1"><span class="given">AADI</span> <span class="surname">SHAH</span></h1>
       <p class="callsign-line">CALLSIGN EDDIE</p>
       <p class="positioning"><strong>Frontend and full-stack developer in Pune.</strong>
@@ -1232,7 +1181,7 @@ body[data-input="pointer"] h2[tabindex="-1"]:focus{outline:none}
         <div><dt>CGPA</dt><dd>9.23 / 10</dd></div>
         <div><dt>Studio</dt><dd>Kachmo · Co-founder</dd></div>
       </dl>
-      <p class="jet-hint">Keys <b>1–6</b> jump between sections. Press <b>R</b>, tap the loop button on the route line, or click the jet — it loops the sun.</p>
+      <p class="jet-hint">Keys <b>1–6</b> jump between sections. Press <b>R</b>, tap the loop button in the header, or click the jet — it loops the sun.</p>
       <p class="scroll-cue" aria-hidden="true"><span></span>Scroll to take off</p>
     </div>
   </section>
@@ -1240,7 +1189,7 @@ body[data-input="pointer"] h2[tabindex="-1"]:focus{outline:none}
   <!-- Projects / Mission Logs — two dossiers -->
   <section class="view" id="view-projects" aria-labelledby="h-projects">
     <div class="col wide">
-      <p class="caption reveal"><span class="brg">WP2 · BRG 047° — </span>Projects · Mission Logs</p>
+      <p class="caption reveal">Projects · Mission Logs</p>
       <h2 id="h-projects" tabindex="-1" class="reveal">Projects<span class="stage">Mission Logs</span></h2>
       <p class="lede reveal">Two things, honestly labelled. Each dossier states what I actually
         did and where it stands. If a teammate built the hard part, it says so.</p>
@@ -1310,7 +1259,7 @@ body[data-input="pointer"] h2[tabindex="-1"]:focus{outline:none}
   <!-- Open Source / Squadron Ops — the log -->
   <section class="view" id="view-opensource" aria-labelledby="h-opensource">
     <div class="col wide">
-      <p class="caption reveal"><span class="brg">WP3 · BRG 032° — </span>Open Source · Squadron Ops</p>
+      <p class="caption reveal">Open Source · Squadron Ops</p>
       <h2 id="h-opensource" tabindex="-1" class="reveal">Open Source<span class="stage">Squadron Ops</span></h2>
       <p class="lede reveal">Code other people reviewed. Eight pull requests merged into four
         projects that started without me. Every one went through a maintainer's review before
@@ -1386,7 +1335,7 @@ body[data-input="pointer"] h2[tabindex="-1"]:focus{outline:none}
   <!-- Stack / Switch Panel -->
   <section class="view" id="view-stack" aria-labelledby="h-stack">
     <div class="col wide">
-      <p class="caption reveal"><span class="brg">WP4 · BRG 068° — </span>Stack · Switch Panel</p>
+      <p class="caption reveal">Stack · Switch Panel</p>
       <h2 id="h-stack" tabindex="-1" class="reveal">Stack<span class="stage">Switch Panel</span></h2>
       <p class="lede reveal">Only the tools with something real to say. Flip a switch and the
         dossiers and log entries above light up where that tool actually flew. No percentage
@@ -1441,7 +1390,7 @@ body[data-input="pointer"] h2[tabindex="-1"]:focus{outline:none}
   <!-- About / Pilot Dossier -->
   <section class="view" id="view-about" aria-labelledby="h-about">
     <div class="col wide">
-      <p class="caption reveal"><span class="brg">WP5 · BRG 015° — </span>About · Pilot Dossier</p>
+      <p class="caption reveal">About · Pilot Dossier</p>
       <h2 id="h-about" tabindex="-1" class="reveal">About<span class="stage">Pilot Dossier</span></h2>
       <div class="section-grid">
         <div class="about-body reveal">
@@ -1498,7 +1447,7 @@ body[data-input="pointer"] h2[tabindex="-1"]:focus{outline:none}
   <!-- Contact / Radio Tower — landing -->
   <section class="view" id="view-contact" aria-labelledby="h-contact">
     <div class="col wide">
-      <p class="caption reveal"><span class="brg">WP6 · BRG 000° — </span>Contact · Radio Tower</p>
+      <p class="caption reveal">Contact · Radio Tower</p>
       <h2 id="h-contact" tabindex="-1" class="reveal">Contact<span class="stage">Radio Tower</span></h2>
       <div class="section-grid">
         <div>
@@ -1932,7 +1881,7 @@ if(!reduced && !isMobile){
 
 /* ================= the scroll flight =================
    Scroll chooses the destination; time flies the pass.
-   Crossing a section boundary launches one 600ms
+   Crossing a section boundary launches one 1.35s
    station-to-station flight, nose-first, alternating
    stands in the sky lane above the captions. The
    outgoing section lifts away behind the nose, the
@@ -1942,7 +1891,7 @@ if(!reduced && !isMobile){
    state cannot disagree. Scrolling back up launches
    its own climbing return pass; a mid-pass reversal
    queues that pass instead of rewinding this one.
-   Nav clicks animate scroll on the same 600ms clock. */
+   Nav clicks animate scroll on the same 1.35s clock. */
 var SECTIONS = [
   {id:"home",       label:"Home — Runway"},
   {id:"projects",   label:"Projects — Mission Logs"},
@@ -1966,15 +1915,12 @@ var live = document.getElementById("liveRegion");
 var streak = document.getElementById("burnerStreak");
 var skyBase = document.getElementById("skyBase");
 var skyWipe = document.getElementById("skyWipe");
-var routeProgress = document.getElementById("routeProgress");
-var routeDot = document.getElementById("routeDot");
-var routeNodes = Array.prototype.slice.call(document.querySelectorAll(".route-node"));
 var clamp01 = function(v){ return v<0?0:v>1?1:v; };
 var lerp = function(a,b,t){ return a+(b-a)*t; };
 var easeInOut = function(t){ return t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; };
 var smooth = function(t){ t=clamp01(t); return t*t*(3-2*t); };
 var flow = function(t){ return .3*t + .7*easeInOut(t); };
-var FLIGHT_MS = 600;
+var FLIGHT_MS = 1350;  /* Round 6: old-feel pace, a followable fly-by */
 
 /* input modality: pointer nav drops the heading ring,
    keyboard nav keeps it */
@@ -2035,7 +1981,7 @@ function parkPose(i, side){
        cross:0, land:land, roll:0, heading:0, passDir:1, parked:1};
 }
 
-/* ONE PASS, 600ms OF TIME. u is clock progress, never a
+/* ONE PASS, 1.35s OF TIME. u is clock progress, never a
    scroll ratio. The jet launches from its stand, crosses
    in the sky lane (dipping on the way down the page,
    climbing on the way back up — the return is its own
@@ -2062,12 +2008,16 @@ function flightPose(f, u){
   var flameMax = down ? 1 : .55;
   var flame = flameMax * smooth(u/.12)
             * (u > .78 ? lerp(1, landing?.12:0, smooth((u-.78)/.22)) : 1);
+  /* the trail outlives the flame: still lit at the park,
+     faded out by fadeStreak() once the jet has settled */
+  var streakAmt = flameMax * smooth(u/.12)
+            * (u > .72 ? lerp(1, landing?.22:.42, smooth((u-.72)/.28)) : 1);
   return {
     nx:lerp(from.nx, to.nx, e),
     ny:baseNy + (crossNy-baseNy)*bump*.85,
     ry:ry,
     bank:lerp(from.bank, to.bank, e) + f.passDir*(down?.18:-.18)*Math.sin(Math.PI*u),
-    scale:scale, flame:flame, streak:flame, cross:1,
+    scale:scale, flame:flame, streak:streakAmt, cross:1,
     land:lerp(from.land||0, to.land||0, smooth((u-.7)/.3)),
     roll:(down && !landing) ? f.passDir*Math.PI*2*smooth((u-.18)/.64) : 0,
     passDir:f.passDir, vx:f.passDir
@@ -2112,7 +2062,22 @@ function alphaAheadAt(r){ return lerp(.10, 1, smooth((r-.72)/.28)); }
 function applyParkedSky(i){
   setSky(skyBase, "base", SKIES[i], 1, "none");
   setSky(skyWipe, "wipe", SKIES[i], 0, "none");
-  streak.style.opacity = 0;
+  /* streak opacity is fadeStreak's job, so the trail can
+     linger past the park instead of snapping off */
+}
+var streakFadeRaf = null;
+function fadeStreak(){
+  if(streakFadeRaf) cancelAnimationFrame(streakFadeRaf);
+  var from = parseFloat(streak.style.opacity) || 0;
+  if(from <= 0 || reduced){ streak.style.opacity = 0; return; }
+  var t0 = performance.now();
+  (function step(now){
+    if(activeFlight) return;   /* a new pass owns the streak */
+    var u = clamp01((now - t0 - 140)/520);   /* hold a beat, then fade */
+    streak.style.opacity = (from*(1-u)).toFixed(3);
+    if(u < 1) streakFadeRaf = requestAnimationFrame(step);
+    else streakFadeRaf = null;
+  })(t0);
 }
 /* sky wipe + afterburner streak, both locked to the nose */
 function applyFlightFx(f, pose, r){
@@ -2202,7 +2167,7 @@ function finishBinding(f){
   restoreTimers[from] = setTimeout(function(){
     restoreTimers[from] = null;
     clearSectionBinding(from);
-  }, 400);
+  }, 550);
 }
 
 var flightSeq = 0;
@@ -2256,11 +2221,12 @@ function startFlight(to){
            startNose:noseGeom(parkPose(currentIndex, fromSide)).nose,
            endNose:noseGeom(parkPose(to, toSide)).nose};
   activeFlight = f;
+  if(streakFadeRaf){ cancelAnimationFrame(streakFadeRaf); streakFadeRaf = null; }
   clearRestore(f.from); clearRestore(f.to);
   setCurrent(to, true);   /* .active moves with the pass, at launch */
   (function frame(now){
     if(activeFlight !== f) return;
-    var u = clamp01((now - f.t0)/FLIGHT_MS);   /* 600ms of time */
+    var u = clamp01((now - f.t0)/FLIGHT_MS);   /* 1.35s of time */
     var pose = flightPose(f, u);
     setJetPose(pose);
     /* binding progress from the nose x itself, monotonic */
@@ -2278,7 +2244,7 @@ function startFlight(to){
     if(pendingIndex !== null && pendingIndex !== f.to){
       var next = pendingIndex; pendingIndex = null;
       startFlight(next);   /* a reversal flies its own pass back */
-    }else pendingIndex = null;
+    }else{ pendingIndex = null; fadeStreak(); }
   })(f.t0);
 }
 /* which section the reader is in, with hysteresis so the
@@ -2318,15 +2284,6 @@ function updateFlight(){
   var prog = doc > 0 ? clamp01(window.scrollY/doc) : 0;
   document.documentElement.style.setProperty("--sunShift", (prog*H*.16)+"px");
   document.documentElement.style.setProperty("--groundShift", (prog*26)+"px");
-  /* the route line: progress, position dot, waypoint rings */
-  var maxY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  var pct = clamp01(window.scrollY/maxY);
-  if(routeProgress) routeProgress.style.transform = "scaleY("+pct+")";
-  if(routeDot) routeDot.style.top = (pct*100)+"%";
-  routeNodes.forEach(function(n,i){
-    n.style.top = (clamp01(m[i].top/maxY)*100)+"%";
-    n.classList.toggle("current", i === currentIndex);
-  });
 }
 function queueFlight(){
   if(!flightQueued){ flightQueued = true; requestAnimationFrame(updateFlight); }
@@ -2335,7 +2292,7 @@ window.addEventListener("scroll", queueFlight, {passive:true});
 window.addEventListener("resize", queueFlight);
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(queueFlight);
 
-/* nav + CTA clicks: one bound 600ms flight — scroll, jet,
+/* nav + CTA clicks: one bound 1.35s flight — scroll, jet,
    sky wipe and section landing all run the same clock */
 var scrollAnim = null;
 function cancelFly(){
@@ -2368,7 +2325,7 @@ function flyTo(dest, viaKeyboard){
   navLock = idx;
   startFlight(idx);
   var fromY = window.scrollY, dist = targetY - fromY;
-  var dur = Math.abs(dist) < 240 ? 420 : FLIGHT_MS;
+  var dur = FLIGHT_MS;
   var t0 = performance.now();
   (function step(now){
     var u = clamp01((now-t0)/dur);
