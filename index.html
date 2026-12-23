@@ -903,6 +903,87 @@ body.sun-looped .route-dot{box-shadow:0 0 0 7px rgba(255,170,80,.45),0 0 30px 9p
   .route-loop:hover{transform:none}
 }
 
+
+/* ============================================================
+   ROUND 4 — one-way flight, bound transitions, phone repairs.
+   The jet never rewinds: crossings are 600ms time-based
+   flights (exit right, re-enter left, park), scrolling up
+   gets its own climbing return. Section lift/landing and
+   the sky wipe are driven from the nose position in JS.
+   ============================================================ */
+/* header + phone nav: fully solid, no text reads through */
+.topnav{background:#0b142a;backdrop-filter:none}
+@media (max-width:860px){
+  .topnav{background:#0b142a}
+  .waypoints{background:#0d1830;backdrop-filter:none}
+}
+/* focus ring: keyboard keeps it, pointer nav drops it */
+body[data-input="pointer"] h1[tabindex="-1"]:focus,
+body[data-input="pointer"] h2[tabindex="-1"]:focus{outline:none}
+/* channels: label over value, value never wraps, arrow stays put */
+.channel-list li{flex-direction:column;align-items:flex-start;gap:3px;padding:13px 2px}
+.channel-list li>span{font-family:var(--font-caption);font-size:10px;letter-spacing:.24em;
+  text-transform:uppercase;color:var(--amber);font-weight:500}
+.channel-list a{white-space:nowrap;font-size:15.5px}
+/* stack aside docks under the board once the grid stacks —
+   it never floats over switches */
+@media (max-width:1100px){
+  .stack-rail{position:static;bottom:auto}
+}
+@media (max-width:860px){
+  /* tighter page rhythm on phone */
+  .view{padding-bottom:calc(64px + var(--safe) + 26px)}
+  .site-footer{padding-bottom:calc(64px + var(--safe) + 36px)}
+  .section-grid{gap:16px;margin-top:22px}
+  .lede{font-size:16px;line-height:1.58;margin-top:18px}
+  .dossier{padding:20px 19px}
+  .log-row{padding:12px 17px}
+  .switch-board{padding:18px}
+  .rail-card{padding:20px}
+  .panel{padding:20px}
+  .landing-strip{margin-top:32px}
+  /* About, cut down: same words, far less air */
+  #view-about .section-grid{gap:12px}
+  .about-open{font-size:20.5px;line-height:1.34;padding:18px 19px}
+  .about-chunk{padding:16px 18px}
+  .about-body .about-chunk h3{font-size:21px;margin:0 0 6px}
+  .about-body .about-chunk p{font-size:15.5px;line-height:1.55}
+  #view-about .about-facts div{padding:9px 13px}
+  #view-about .about-facts dd{font-size:13.5px}
+  #view-about .about-facts dt{margin-bottom:3px}
+  .about-how{padding:16px 18px}
+  .about-how h3{font-size:22px;margin-bottom:10px}
+  .how-list{gap:10px}
+  .how-list h4{font-size:15.5px;margin-bottom:2px}
+  .how-list p{font-size:14px;line-height:1.5}
+  .about-pull{font-size:17px;line-height:1.42;padding:16px 18px}
+  /* route gutter tucks to the edge, clear of the content margin */
+  :root{--route-x:14px}
+  .view{padding-left:38px}
+  .site-footer{padding-left:38px}
+  .route-loop{left:max(2px,calc(var(--route-x) - 17px))}
+}
+@media (max-width:380px){
+  :root{--route-x:12px}
+  .view{padding-left:34px;padding-right:16px}
+  .site-footer{padding-left:34px;padding-right:16px}
+  .route-node{width:21px;height:21px;min-height:21px}
+  /* hero fits above the bottom bar: name on one line, compact facts */
+  #view-home{padding-top:calc(var(--nav-h) + 8px);padding-bottom:calc(64px + var(--safe) + 18px)}
+  #view-home .caption{margin-bottom:8px}
+  .hero-name{font-size:50px;line-height:1}
+  .hero-name .given,.hero-name .surname{display:inline}
+  .callsign-line{margin-top:12px}
+  .positioning{font-size:14.5px;line-height:1.52;margin-top:12px}
+  .cta-row{margin-top:16px}
+  .btn{min-height:46px;padding:11px 8px}
+  .facts{margin-top:16px}
+  .facts div{padding:9px 13px}
+  .facts dt{margin-bottom:3px}
+  .facts dd{font-size:13.5px}
+  .scroll-cue{display:none}
+}
+
 </style>
 <noscript><style>
   body{overflow:auto}#viewWrap{position:static}.view{position:static;display:block;overflow:visible}
@@ -1862,6 +1943,7 @@ var SKIES = [
 ];
 var ORDER = SECTIONS.map(function(s){ return s.id; });
 var current = "home";
+var currentIndex = 0;
 var live = document.getElementById("liveRegion");
 var streak = document.getElementById("burnerStreak");
 var skyBase = document.getElementById("skyBase");
@@ -1869,14 +1951,23 @@ var skyWipe = document.getElementById("skyWipe");
 var routeProgress = document.getElementById("routeProgress");
 var routeDot = document.getElementById("routeDot");
 var routeNodes = Array.prototype.slice.call(document.querySelectorAll(".route-node"));
-var lastScrollY = window.scrollY, scrollDir = 1;
 var clamp01 = function(v){ return v<0?0:v>1?1:v; };
 var lerp = function(a,b,t){ return a+(b-a)*t; };
 var easeInOut = function(t){ return t<.5 ? 4*t*t*t : 1-Math.pow(-2*t+2,3)/2; };
 var smooth = function(t){ t=clamp01(t); return t*t*(3-2*t); };
-/* easing with a linear floor: velocity eases but never hits zero */
 var flow = function(t){ return .3*t + .7*easeInOut(t); };
+var FLIGHT_MS = 600;
 
+/* input modality: pointer nav drops the heading ring,
+   keyboard nav keeps it */
+document.body.dataset.input = "pointer";
+document.addEventListener("pointerdown", function(){ document.body.dataset.input = "pointer"; }, true);
+document.addEventListener("keydown", function(e){
+  if(e.key === "Tab" || /^[1-6rR]$/.test(e.key)) document.body.dataset.input = "keyboard";
+}, true);
+
+/* section tops, corrected for any binding transform in flight */
+var appliedTy = {};
 function measure(){
   var y = window.scrollY;
   return SECTIONS.map(function(s){
@@ -1885,181 +1976,237 @@ function measure(){
     return {top:r.top + y, height:el.offsetHeight};
   });
 }
-/* transition window into section i+1: fixed length, ending
-   exactly at that section's top, capped so the section being
-   left always keeps a real dwell zone for reading */
-function windowFor(m, i){
-  var vh = window.innerHeight;
-  var dwellMin = Math.min(180, m[i].height*.24);
-  var D = Math.min(vh*.62, m[i].height - dwellMin);
-  D = Math.max(D, Math.min(300, m[i].height*.55));
-  return {start:m[i+1].top - D, end:m[i+1].top, D:D};
-}
 function parkPose(i){
   var p = SECTIONS[i].park;
   if(window.innerWidth > 860)
     return {nx:p.nx, ny:p.ny, ry:p.ry, bank:p.bank, scale:p.scale,
             flame:0, streak:0, cross:0, land:p.land||0, roll:0, vx:0};
-  /* phone: small in the top corner beside the caption,
-     clear of headings, cards and the footer at any scroll */
+  /* phone: small in the top corner beside the caption.
+     Contact gets its own resting offset — smaller, higher
+     and further right — so it never lands across the
+     CONTACT headline at 320 */
   if(SECTIONS[i].id==="home")
     return {nx:.52, ny:.84, ry:-.58, bank:.10, scale:.26, flame:0, streak:0, cross:0, land:0, roll:0, vx:0};
-  return {nx:.56, ny:.84, ry:-.62, bank:.12, scale:(p.land?.24:.22),
-          flame:0, streak:0, cross:0, land:p.land||0, roll:0, vx:0};
-}
-/* pose inside transition i (section i -> i+1) at progress u.
-   One continuous forward flight: depart toward the left,
-   loop-turn offscreen, cross left-to-right, then an arrival
-   arc that climbs the right lane and settles into the next
-   station already facing its parked heading. The tangent
-   (vx) is carried so streak and wipe follow travel direction
-   whichever way the reader scrolls. */
-function transitionPose(i, u){
-  var m = window.innerWidth <= 860;
-  var from = parkPose(i), to = parkPose(i+1);
-  var landing = SECTIONS[i+1].id === "contact";
-  var crossY = m ? .42 : .38;
-  var departY = m ? .78 : .80;
-  var crossScale = m ? .52 : .92;
-  function bez(p0,p1,p2,t){
-    var v = 1-t;
-    return {x:v*v*p0[0]+2*v*t*p1[0]+t*t*p2[0],
-            y:v*v*p0[1]+2*v*t*p1[1]+t*t*p2[1],
-            vx:2*v*(p1[0]-p0[0])+2*t*(p2[0]-p1[0])};
-  }
-  if(u < .18){
-    var t = flow(u/.18);
-    var b = bez([from.nx,from.ny],[from.nx-.5,from.ny+.08],[-1.5,departY],t);
-    return {nx:b.x, ny:b.y, vx:b.vx, ry:-1.15, bank:-.3*Math.sin(t*Math.PI),
-            scale:lerp(from.scale,crossScale*.72,t),
-            flame:.45*Math.sin(t*Math.PI), streak:.3, cross:1, land:0, roll:0};
-  }
-  if(u < .30){
-    var t2 = (u-.18)/.12;
-    var cy = (departY+crossY)/2, R = (departY-crossY)/2;
-    var ang = Math.PI/2 + t2*Math.PI;
-    return {nx:-1.5+Math.cos(ang)*R, ny:cy+Math.sin(ang)*R, vx:-Math.sin(ang),
-            ry:lerp(-1.35,1.35,t2), bank:-.35*Math.sin(t2*Math.PI),
-            scale:lerp(crossScale*.72,crossScale,t2),
-            flame:.7, streak:.45, cross:1, land:0, roll:0};
-  }
-  if(u < .82){
-    var t3 = (u-.30)/.52, c = flow(t3);
-    return {nx:lerp(-1.5,to.nx+.12,c), ny:crossY+Math.sin(c*Math.PI)*.06, vx:1,
-            ry:1.35, bank:Math.sin(c*Math.PI)*.3, scale:crossScale,
-            flame:landing?lerp(1,.35,c):1, streak:landing?lerp(1,.4,c):1,
-            cross:1, land:0,
-            roll:(landing||reduced)?0:smooth((t3-.25)/.5)*Math.PI*2};
-  }
-  var t4 = flow((u-.82)/.18);
-  var b4 = bez([to.nx+.12,crossY],[to.nx+.22,to.ny],[to.nx,to.ny],t4);
-  return {nx:b4.x, ny:b4.y, vx:b4.vx, ry:lerp(1.35,to.ry,t4),
-          bank:lerp(0,to.bank,t4), scale:lerp(crossScale,to.scale,t4),
-          flame:lerp(landing?.35:1,0,t4), streak:lerp(landing?.4:1,0,t4),
-          cross:1, land:(to.land||0)*t4,
-          roll:(landing||reduced)?0:Math.PI*2};
-}
-/* the single state every visual derives from */
-function flightState(scrollY){
-  var m = measure();
-  if(reduced){
-    var idx = 0;
-    for(var k=0;k<m.length;k++) if(scrollY + window.innerHeight*.45 >= m[k].top) idx = k;
-    return {pose:parkPose(idx), dwell:idx, seg:-1, u:0, caption:idx, m:m};
-  }
-  for(var i=0;i<m.length-1;i++){
-    var w = windowFor(m,i);
-    if(scrollY >= w.start && scrollY < w.end - 2){
-      var u = clamp01((scrollY - w.start)/w.D);
-      return {pose:transitionPose(i,u), dwell:-1, seg:i, u:u,
-              caption:u >= .495 ? i+1 : i, m:m};
-    }
-  }
-  var d = 0;
-  for(var j=0;j<m.length;j++) if(scrollY >= m[j].top - 2) d = j;
-  return {pose:parkPose(d), dwell:d, seg:-1, u:0, caption:d, m:m};
+  if(SECTIONS[i].id==="contact")
+    return {nx:.66, ny:.83, ry:-.62, bank:.10, scale:.17, flame:0, streak:0, cross:0, land:1, roll:0, vx:0};
+  return {nx:.56, ny:.84, ry:-.62, bank:.12, scale:.22,
+          flame:0, streak:0, cross:0, land:0, roll:0, vx:0};
 }
 
-var flight = null;   /* latest state, read by the jet-frame hook */
+/* ONE-WAY FLIGHT PATH. x only ever increases: depart the
+   station toward the right edge, leave the frame, re-enter
+   from the left already flying right, cross, and park.
+   Scrolling up flies the same forward path on a higher,
+   climbing arc with no roll — its own motion, never a
+   rewind of the downward crossing. Progress is time, not
+   scroll position, so stopping or reversing mid-crossing
+   cannot replay it backwards. */
+var flightSeq = 0;
+function flightPose(f, u){
+  var m = window.innerWidth <= 860;
+  var from = parkPose(f.from), to = parkPose(f.to);
+  var down = f.dir > 0;
+  var landing = down && SECTIONS[f.to].id === "contact";
+  var crossY = down ? (m ? .28 : .34) : (m ? .48 : .52);
+  var crossScale = m ? .52 : .92;
+  var flameMax = down ? 1 : .55;
+  var pose;
+  if(u < .26){
+    /* departure: accelerate right, off the frame */
+    var t = u/.26, e = t*t*(0.4+0.6*t);
+    pose = {nx:lerp(from.nx, 1.5, e), ny:lerp(from.ny, crossY, smooth(t)),
+      ry:lerp(from.ry, 1.35, smooth(t)), bank:-.25*Math.sin(t*Math.PI),
+      scale:lerp(from.scale, crossScale, smooth(t)),
+      flame:flameMax*(.25+.75*t), streak:flameMax*t, cross:1,
+      land:(from.land||0)*(1-t), roll:0, vx:1};
+  }else if(u < .82){
+    /* the crossing: re-enter left, fly right across the sky */
+    var t2 = (u-.26)/.56, c = flow(t2);
+    pose = {nx:lerp(-1.5, to.nx-.04, c),
+      ny:crossY + Math.sin(c*Math.PI)*(down ? .05 : .10),
+      ry:1.35, bank:Math.sin(c*Math.PI)*.22, scale:crossScale,
+      flame:landing ? lerp(1,.35,c) : flameMax,
+      streak:landing ? lerp(1,.4,c) : flameMax, cross:1, land:0,
+      roll:(down && !landing) ? smooth((t2-.22)/.56)*Math.PI*2 : 0, vx:1,
+      teleport:f.id};
+  }else{
+    /* arrival: settle onto the station, still moving forward */
+    var t3 = (u-.82)/.18, e3 = 1-Math.pow(1-t3,3);
+    pose = {nx:lerp(to.nx-.04, to.nx, e3), ny:lerp(crossY, to.ny, e3),
+      ry:lerp(1.35, to.ry, e3), bank:lerp(0, to.bank, e3),
+      scale:lerp(crossScale, to.scale, e3),
+      flame:lerp(landing?.35:flameMax, 0, e3),
+      streak:lerp(landing?.4:flameMax, 0, e3), cross:1,
+      land:(to.land||0)*e3, roll:(down && !landing) ? Math.PI*2 : 0,
+      vx:.3, teleport:f.id};
+  }
+  return pose;
+}
+/* nose position in viewport px, from the pose itself */
+function noseX(pose){
+  var W = window.innerWidth;
+  var cx = (pose.nx*.5+.5)*W;
+  var half = W*(W<=860 ? .49 : .185)*(pose.scale||1);
+  return {cx:cx, nose:cx+half, tail:cx-half, half:half};
+}
+
 var skyCache = {};
-function setSky(el, key, bg, opacity, clip, dir){
+function setSky(el, key, bg, opacity, clipR){
   if(skyCache[key+"bg"] !== bg){ skyCache[key+"bg"] = bg; el.style.background = bg; }
   var o = Math.round(opacity*200)/200;
   if(skyCache[key+"op"] !== o){ skyCache[key+"op"] = o; el.style.opacity = o; }
-  if(clip !== undefined){
-    var c = Math.round(clip*20)/20;   /* clip = % still hidden */
-    var dk = c+"|"+(dir<0?-1:1);
-    if(skyCache[key+"clip"] !== dk){ skyCache[key+"clip"] = dk;
-      var r = 100 - c;
-      var grad = dir<0 ? "270deg" : "90deg";
-      var mask = "linear-gradient("+grad+",#000 "+Math.max(0,r-22)+"%,transparent "+Math.min(100,r+4)+"%)";
+  if(clipR !== undefined){
+    var r = Math.round(clipR*200)/2;   /* % of width the nose has revealed */
+    if(skyCache[key+"clip"] !== r){ skyCache[key+"clip"] = r;
+      var mask = "linear-gradient(90deg,#000 "+Math.max(0,r-16)+"%,transparent "+Math.min(100,r+3)+"%)";
       el.style.webkitMaskImage = mask;
       el.style.maskImage = mask;
     }
   }
 }
-function applySkyAndStreak(screen){
-  if(!flight || window.__introPlaying) return;
+function applyParkedSky(i){
+  setSky(skyBase, "base", SKIES[i], 1);
+  setSky(skyWipe, "wipe", SKIES[i], 0, 0);
+  streak.style.opacity = 0;
+}
+/* sky wipe + afterburner streak, both locked to the nose */
+function applyFlightFx(f, pose, u){
   var W = window.innerWidth, H = window.innerHeight;
-  var pose = flight.pose;
-  var jx = screen ? screen.x : (pose.nx*.5+.5)*W;
-  var jy = screen ? screen.y : (-pose.ny*.5+.5)*H;
-  var jw = screen ? screen.width : W*.3;
-  /* travel direction on screen: path tangent x scroll direction,
-     so flying the route backwards still flies nose-first */
-  var vx = (pose.vx||0)*scrollDir;
-  if(flight.seg >= 0){
-    var u = flight.u, r;
-    var along = vx<0 ? 1-clamp01(jx/W) : clamp01(jx/W);
-    if(u < .24) r = 0;
-    else if(u >= .94) r = 1;
-    else r = Math.max(along, smooth((u-.82)/.18));
-    setSky(skyBase, "base", SKIES[flight.seg], 1 - r);
-    setSky(skyWipe, "wipe", SKIES[flight.seg+1], r > 0 ? 1 : 0, (1-r)*100, vx<0?-1:1);
-  }else{
-    setSky(skyBase, "base", SKIES[flight.dwell], 1);
-    setSky(skyWipe, "wipe", SKIES[flight.dwell], 0, 100, 1);
-  }
-  /* afterburner streak trails behind the tail, whichever
-     way the jet is travelling */
+  var n = noseX(pose);
+  var jy = (-pose.ny*.5+.5)*H;
+  var r = u < .26 ? 0 : clamp01(n.nose/W);
+  setSky(skyBase, "base", SKIES[f.from], 1-r);
+  setSky(skyWipe, "wipe", SKIES[f.to], r > 0 ? 1 : 0, r*100);
   var s = pose.streak || 0;
-  if(s > 0.02 && Math.abs(vx) > .12 && !reduced){
-    var len = Math.min(W*.62, 140 + s*W*.48);
+  if(s > .02 && !reduced){
+    var len = Math.min(W*.62, 120 + s*W*.5);
     streak.style.width = len+"px";
-    if(vx >= 0){
-      streak.style.background = "linear-gradient(90deg,transparent,rgba(255,122,46,.25) 35%,rgba(255,179,92,.85) 78%,rgba(255,246,230,.98))";
-      streak.style.transform = "translate("+(jx-jw*.30-len)+"px,"+jy+"px) translateY(-50%)";
-    }else{
-      streak.style.background = "linear-gradient(270deg,transparent,rgba(255,122,46,.25) 35%,rgba(255,179,92,.85) 78%,rgba(255,246,230,.98))";
-      streak.style.transform = "translate("+(jx+jw*.30)+"px,"+jy+"px) translateY(-50%)";
-    }
+    streak.style.background = "linear-gradient(90deg,transparent,rgba(255,122,46,.25) 35%,rgba(255,179,92,.85) 78%,rgba(255,246,230,.98))";
+    streak.style.transform = "translate("+(n.tail-len)+"px,"+jy+"px) translateY(-50%)";
     streak.style.opacity = Math.min(1, s*1.1);
-  }else{
-    streak.style.opacity = 0;
+  }else streak.style.opacity = 0;
+  return r;
+}
+
+/* THE BINDING: the outgoing section lifts away behind the
+   nose (the part the nose has passed fades and rises), the
+   incoming section is revealed behind the nose and lands —
+   settling to rest exactly as the jet parks. On the way up
+   the outgoing sinks and the incoming descends into place. */
+function colOf(i){ return document.querySelector("#view-"+ORDER[i]+" .col"); }
+function clearBinding(f){
+  [f.from, f.to].forEach(function(i){
+    var col = colOf(i);
+    if(col){ col.style.transform = ""; col.style.opacity = "";
+      col.style.webkitMaskImage = ""; col.style.maskImage = ""; }
+    appliedTy[ORDER[i]] = 0;
+  });
+}
+function applyBinding(f, pose, u, r){
+  var down = f.dir > 0;
+  var outCol = colOf(f.from), inCol = colOf(f.to);
+  var n = noseX(pose);
+  if(outCol){
+    var ty = (down ? -20 : 20) * (u < .26 ? u/.26*.25 : .25+.75*r);
+    appliedTy[ORDER[f.from]] = ty;
+    outCol.style.transform = "translateY("+ty+"px)";
+    if(u >= .26){
+      var rel = n.nose - outCol.getBoundingClientRect().left;
+      var mask = "linear-gradient(90deg,rgba(0,0,0,.10) 0px,rgba(0,0,0,.10) "
+        + Math.max(0,rel-110) + "px,#000 " + (rel+30) + "px,#000 100%)";
+      outCol.style.webkitMaskImage = mask;
+      outCol.style.maskImage = mask;
+    }
+  }
+  if(inCol){
+    var ty2 = (down ? 24 : -24) * (u < .26 ? u/.26 : 1-r);
+    appliedTy[ORDER[f.to]] = ty2;
+    inCol.style.transform = "translateY("+ty2+"px)";
+    if(u >= .26){
+      var rel2 = n.nose - inCol.getBoundingClientRect().left;
+      var mask2 = "linear-gradient(90deg,#000 0px,#000 "
+        + Math.max(0,rel2-30) + "px,rgba(0,0,0,.16) " + (rel2+110) + "px,rgba(0,0,0,.16) 100%)";
+      inCol.style.webkitMaskImage = mask2;
+      inCol.style.maskImage = mask2;
+    }
   }
 }
-/* called from inside the jet's render loop, same frame,
-   with the jet's actual projected screen position */
-window.__jetFrame = function(screen){ applySkyAndStreak(screen); };
+
+var activeFlight = null;   /* {id,from,to,dir,t0,raf} */
+var pendingIndex = null;
+var navLock = null;        /* destination index during a nav flight */
+var firstUpdate = true;
+
+function setCurrent(i, announce){
+  currentIndex = i;
+  current = ORDER[i];
+  document.querySelectorAll(".wpt").forEach(function(b){
+    if(b.getAttribute("data-go") === current) b.setAttribute("aria-current","page");
+    else b.removeAttribute("aria-current");
+  });
+  if(announce) live.textContent = SECTIONS[i].label;
+}
+function setJetPose(pose){
+  if(window.Jet) window.Jet.setPose(pose);
+  if(document.body.classList.contains("no-webgl")){
+    var fb = document.querySelector(".jet-fallback");
+    if(fb) fb.style.transform = "translateX("+((pose.nx-.7)*38)+"vw) scale("+(pose.scale)+")";
+  }
+}
+function parkAt(i){
+  setJetPose(parkPose(i));
+  applyParkedSky(i);
+}
+function startFlight(to){
+  if(to === currentIndex && !activeFlight) return;
+  if(activeFlight){ pendingIndex = to; return; }
+  if(reduced){ setCurrent(to, true); parkAt(to); return; }
+  var f = {id:++flightSeq, from:currentIndex, to:to,
+           dir:to > currentIndex ? 1 : -1, t0:performance.now(), raf:null};
+  activeFlight = f;
+  setCurrent(to, true);
+  (function frame(now){
+    if(activeFlight !== f) return;
+    var u = clamp01((now - f.t0)/FLIGHT_MS);
+    var pose = flightPose(f, u);
+    setJetPose(pose);
+    var r = applyFlightFx(f, pose, u);
+    applyBinding(f, pose, u, r);
+    if(u < 1){ f.raf = requestAnimationFrame(frame); return; }
+    activeFlight = null;
+    clearBinding(f);
+    parkAt(f.to);
+    if(pendingIndex !== null && pendingIndex !== f.to){
+      var next = pendingIndex; pendingIndex = null;
+      startFlight(next);
+    }else pendingIndex = null;
+  })(f.t0);
+}
+/* which section the reader is in, with hysteresis so the
+   boundary never flickers a flight on and off */
+function targetIndex(scrollY, m){
+  if(navLock !== null) return navLock;
+  var vh = window.innerHeight, idx = currentIndex;
+  while(idx < m.length-1 && scrollY > m[idx+1].top - vh*.58) idx++;
+  while(idx > 0 && scrollY < m[idx].top - vh*.82) idx--;
+  return idx;
+}
 
 var flightQueued = false;
 function updateFlight(){
   flightQueued = false;
   if(window.__introPlaying) return;
-  if(window.scrollY > lastScrollY+1) scrollDir = 1;
-  else if(window.scrollY < lastScrollY-1) scrollDir = -1;
-  lastScrollY = window.scrollY;
-  flight = flightState(window.scrollY);
-  if(window.Jet){
-    window.Jet.setPose(flight.pose);
-    /* lock streak/sky to the rendered jet immediately, not
-       only on its next frame — no lag at any frame rate */
-    applySkyAndStreak(window.Jet.getScreenState());
-  }
-  else applySkyAndStreak(null);   /* no-WebGL: pose-derived */
-  if(document.body.classList.contains("no-webgl")){
-    var fb = document.querySelector(".jet-fallback");
-    if(fb) fb.style.transform = "translateX("+((flight.pose.nx-.7)*38)+"vw) scale("+(flight.pose.scale)+")";
+  var m = measure();
+  var target = targetIndex(window.scrollY, m);
+  if(firstUpdate){
+    firstUpdate = false;
+    if(target !== 0 && window.__introAtTop) startFlight(target);
+    else { setCurrent(target, false); parkAt(target); }
+  }else if(target !== currentIndex){
+    startFlight(target);
+  }else if(!activeFlight && navLock === null){
+    /* parked: keep the station correct across resizes */
+    parkAt(currentIndex);
   }
   /* the sun sets as the journey runs to the landing */
   var H = window.innerHeight;
@@ -2067,24 +2214,14 @@ function updateFlight(){
   var prog = doc > 0 ? clamp01(window.scrollY/doc) : 0;
   document.documentElement.style.setProperty("--sunShift", (prog*H*.16)+"px");
   document.documentElement.style.setProperty("--groundShift", (prog*26)+"px");
-  /* nav + caption flip at the same midpoint as the crossing */
-  var best = flight.caption;
-  if(ORDER[best] !== current){
-    current = ORDER[best];
-    document.querySelectorAll(".wpt").forEach(function(b){
-      if(b.getAttribute("data-go") === current) b.setAttribute("aria-current","page");
-      else b.removeAttribute("aria-current");
-    });
-    live.textContent = SECTIONS[best].label;
-  }
   /* the route line: progress, position dot, waypoint rings */
   var maxY = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
   var pct = clamp01(window.scrollY/maxY);
   if(routeProgress) routeProgress.style.transform = "scaleY("+pct+")";
   if(routeDot) routeDot.style.top = (pct*100)+"%";
   routeNodes.forEach(function(n,i){
-    n.style.top = (clamp01(flight.m[i].top/maxY)*100)+"%";
-    n.classList.toggle("current", ORDER[i] === current);
+    n.style.top = (clamp01(m[i].top/maxY)*100)+"%";
+    n.classList.toggle("current", i === currentIndex);
   });
 }
 function queueFlight(){
@@ -2094,29 +2231,40 @@ window.addEventListener("scroll", queueFlight, {passive:true});
 window.addEventListener("resize", queueFlight);
 if(document.fonts && document.fonts.ready) document.fonts.ready.then(queueFlight);
 
-/* nav + CTA clicks ride the same crossing: animate scroll
-   to the exact arrival point (section top = park pose) */
+/* nav + CTA clicks: one bound 600ms flight — scroll, jet,
+   sky wipe and section landing all run the same clock */
 var scrollAnim = null;
-function cancelFly(){ if(scrollAnim){ cancelAnimationFrame(scrollAnim); scrollAnim = null; } }
+function cancelFly(){
+  if(scrollAnim){ cancelAnimationFrame(scrollAnim); scrollAnim = null; }
+  if(navLock !== null){ navLock = null; queueFlight(); }
+}
 ["wheel","touchmove"].forEach(function(ev){
   window.addEventListener(ev, cancelFly, {passive:true});
 });
-function flyTo(dest){
+function flyTo(dest, viaKeyboard){
   if(window.__introPlaying) return;
   var idx = ORDER.indexOf(dest);
   var el = document.getElementById("view-"+dest);
   if(idx < 0 || !el) return;
+  if(viaKeyboard) document.body.dataset.input = "keyboard";
   var m = measure();
   var maxY = document.documentElement.scrollHeight - window.innerHeight;
   var targetY = Math.max(0, Math.min(m[idx].top, maxY));
+  var heading = el.querySelector("h1,h2");
   if(reduced || Math.abs(targetY - window.scrollY) < 2){
-    window.scrollTo(0,targetY); queueFlight();
-    var h0 = el.querySelector("h1,h2"); if(h0) h0.focus({preventScroll:true});
+    navLock = null;
+    window.scrollTo(0,targetY);
+    setCurrent(idx, true);
+    if(!activeFlight) parkAt(idx);
+    queueFlight();
+    if(heading) heading.focus({preventScroll:true});
     return;
   }
   cancelFly();
+  navLock = idx;
+  startFlight(idx);
   var fromY = window.scrollY, dist = targetY - fromY;
-  var dur = Math.max(520, Math.min(900, 460 + Math.abs(dist)*.07));
+  var dur = Math.abs(dist) < 240 ? 420 : FLIGHT_MS;
   var t0 = performance.now();
   (function step(now){
     var u = clamp01((now-t0)/dur);
@@ -2124,21 +2272,23 @@ function flyTo(dest){
     if(u < 1) scrollAnim = requestAnimationFrame(step);
     else{
       scrollAnim = null;
+      navLock = null;
       queueFlight();
-      var h = el.querySelector("h1,h2");
-      if(h) h.focus({preventScroll:true});
+      if(heading) heading.focus({preventScroll:true});
     }
   })(t0);
 }
 document.querySelectorAll("[data-go]").forEach(function(b){
-  b.addEventListener("click", function(){ flyTo(b.getAttribute("data-go")); });
+  b.addEventListener("click", function(e){
+    flyTo(b.getAttribute("data-go"), e.detail === 0);
+  });
 });
 document.addEventListener("keydown", function(e){
   if(e.metaKey||e.ctrlKey||e.altKey) return;
   if(/INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
   if(["ArrowDown","ArrowUp","PageDown","PageUp"," ","Home","End"].indexOf(e.key) >= 0) cancelFly();
   var i = parseInt(e.key,10);
-  if(i>=1 && i<=6) flyTo(ORDER[i-1]);
+  if(i>=1 && i<=6) flyTo(ORDER[i-1], true);
   if(e.key==="r"||e.key==="R") doRoll();
 });
 function doRoll(){ if(!window.__introPlaying && window.Jet) window.Jet.barrelRoll(); }
@@ -2255,7 +2405,7 @@ document.querySelectorAll(".switch").forEach(function(sw){
 });
 readout.addEventListener("click", function(e){
   var b = e.target.closest("[data-jump]");
-  if(b) flyTo(b.getAttribute("data-jump"));
+  if(b) flyTo(b.getAttribute("data-jump"), e.detail === 0);
 });
 
 /* contact transmission — front-end only, honestly labelled */
@@ -2502,7 +2652,7 @@ try{
       var diff = desiredHeading-heading;
       while(diff > Math.PI) diff -= Math.PI*2;
       while(diff < -Math.PI) diff += Math.PI*2;
-      var maxTurn = dt*11;
+      var maxTurn = dt*((pose.flame||0) > .05 ? 22 : 11);
       heading += Math.max(-maxTurn, Math.min(maxTurn, diff));
       var rem = desiredHeading-heading;
       while(rem > Math.PI) rem -= Math.PI*2;
@@ -2511,11 +2661,10 @@ try{
     }
     if(introLock || reduced){ pos.x = tx; pos.y = ty; heading = Math.PI; }
     else if(dist > .06 && align < .15){
-      var drift = Math.min(dist, dt*.9);
-      pos.x += Math.cos(heading)*drift;
-      pos.y += -Math.sin(heading)*drift;
+      /* target behind the nose: turn in place, never drift
+         backwards along the old heading */
     }else{
-      var k = 1-Math.exp(-dt*(26+Math.min(34,dist*10)));
+      var k = 1-Math.exp(-dt*(pose.cross ? 90 : 26+Math.min(34,dist*10)));
       pos.x += dx*k; pos.y += dy*k;
     }
     var ox=0, oy=0, oz=0, extraRoll=pose.roll||0, flameBoost=pose.flame||0;
@@ -2635,10 +2784,23 @@ try{
   if(reduced){ renderFrame(0); }
   else { renderFrame(performance.now()); wake(700); }
 
+  var lastTeleport = 0;
   window.Jet = {
-    setPose:function(p){ pose=p; if(reduced) renderFrame(0); else wake(1300); },
+    setPose:function(p){
+      pose=p;
+      /* wrap-around: the jet left the right edge and re-enters
+         from the left — snap while fully off frame so it never
+         traverses the screen backwards */
+      if(p.teleport && p.teleport !== lastTeleport){
+        lastTeleport = p.teleport;
+        var halfH2 = Math.tan(camera.fov*Math.PI/360)*camera.position.z;
+        var halfW2 = halfH2*camera.aspect;
+        pos.x = p.nx*halfW2; pos.y = p.ny*halfH2; heading = 0;
+      }
+      if(reduced) renderFrame(0); else wake(1300);
+    },
     barrelRoll:function(){ if(!reduced && rollStart<0){ rollStart=performance.now(); loopPayoff=false; wake(1750); } },
-    releaseIntro:function(){ introLock = false; wake(900); },
+    releaseIntro:function(){ introLock = false; heading = 0; wake(900); },
     getScreenState:screenState,
     hitTest:function(cx,cy){
       var v = jet.position.clone().project(camera);
